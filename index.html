@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BSI · Degradación y Riesgo · Nuevo León</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Source+Sans+3:wght@400;500;600&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Observable-inspired palette */
+  --bg:           #ffffff;
+  --surface:      #ffffff;
+  --surface-alt:  #fafafa;
+  --surface-hi:   #f5f5f4;
+  --border:       #e5e5e3;
+  --border-lo:    #efefee;
+  --text:         #1b1e23;
+  --text-2:       #4d4d49;
+  --muted:        #858585;
+  --hint:         #b0b0ae;
+  --link:         #3b5fc0;
+
+  /* Status — más sobrios que antes */
+  --critico:      #a02020;
+  --critico-bg:   #fbeeee;
+  --alerta:       #8a5a14;
+  --alerta-bg:    #fbf3e3;
+  --moderado:     #4a4a47;
+  --moderado-bg:  #f0efea;
+  --recupera:     #2d5f3f;
+  --recupera-bg:  #ecf3ee;
+
+  --ir-bajo:      #5a8f6e;
+  --ir-mod:       #d4a73a;
+  --ir-alto:      #c47a2c;
+  --ir-muy:       #a83e2a;
+  --ir-crit:      #6f1818;
+
+  --r:    3px;
+  --r-lg: 4px;
+
+  --sidebar-w: 280px;
+  --panel-w:   340px;
+  --topbar-h:  46px;
+
+  --serif: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  --sans:  'Source Sans 3', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono:  'Source Code Pro', 'SF Mono', Menlo, monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);
+  font-family:var(--sans);
+  color:var(--text);
+  font-size:13px;
+  line-height:1.5;
+  overflow:hidden;
+  height:100vh;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+#root{display:flex;flex-direction:column;height:100vh}
+
+/* ── topbar ── */
+.topbar{
+  height:var(--topbar-h);
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;
+  padding:0 22px;gap:18px;
+  flex-shrink:0;z-index:10;
+}
+.topbar-brand{
+  font-family:var(--serif);
+  font-size:17px;
+  font-weight:500;
+  letter-spacing:-0.01em;
+  color:var(--text);
+}
+.topbar-sep{width:1px;height:18px;background:var(--border)}
+.topbar-meta{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.topbar-right{margin-left:auto;font-size:11px;color:var(--hint);font-variant-numeric:tabular-nums}
+
+.body-row{flex:1;display:flex;overflow:hidden}
+
+/* ── sidebar ── */
+.sidebar{
+  width:var(--sidebar-w);
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;flex-shrink:0;
+}
+.sb-head{
+  padding:16px 18px 12px;
+  border-bottom:1px solid var(--border-lo);
+  flex-shrink:0;
+}
+.sb-section{
+  font-family:var(--serif);
+  font-size:11px;
+  font-weight:500;
+  font-style:italic;
+  color:var(--muted);
+  margin-bottom:10px;
+  letter-spacing:0.01em;
+}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-bottom:12px;background:var(--border-lo);border:1px solid var(--border-lo)}
+.kpi{
+  background:var(--surface);
+  padding:9px 11px;
+}
+.kpi-val{
+  font-family:var(--serif);
+  font-size:22px;
+  font-weight:500;
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+.kpi-val.c{color:var(--critico)}
+.kpi-val.a{color:var(--alerta)}
+.kpi-val.m{color:var(--moderado)}
+.kpi-val.r{color:var(--recupera)}
+.kpi-lbl{
+  font-size:10.5px;
+  color:var(--muted);
+  margin-top:3px;
+}
+.search-wrap{position:relative}
+.search-inp{
+  width:100%;
+  padding:6px 10px 6px 26px;
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  background:var(--surface);
+  font-size:12.5px;
+  font-family:var(--sans);
+  color:var(--text);
+  outline:none;
+  transition:border-color .15s;
+}
+.search-inp:focus{border-color:var(--text-2)}
+.search-ico{
+  position:absolute;left:8px;top:50%;
+  transform:translateY(-50%);
+  color:var(--hint);
+  font-size:12px;pointer-events:none;
+}
+
+.mun-list{flex:1;overflow-y:auto;padding:2px 0}
+.mun-list::-webkit-scrollbar{width:3px}
+.mun-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.mun-row{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 16px 7px 18px;
+  cursor:pointer;
+  transition:background .12s;
+  border-left:2px solid transparent;
+}
+.mun-row:hover{background:var(--surface-alt)}
+.mun-row.active{
+  background:var(--surface-alt);
+  border-left-color:var(--text);
+}
+.mun-name{
+  flex:1;
+  font-size:12.5px;
+  color:var(--text);
+}
+.mun-idn{
+  font-family:var(--mono);
+  font-size:10.5px;
+  min-width:42px;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.mun-idn.pos{color:var(--critico)}
+.mun-idn.neg{color:var(--recupera)}
+.mun-ir{
+  font-family:var(--mono);
+  font-size:10px;
+  min-width:32px;
+  text-align:right;
+  padding:1px 5px;
+  border-radius:2px;
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
+}
+.badge{
+  font-size:9.5px;
+  font-weight:500;
+  padding:1px 6px;
+  border-radius:2px;
+  flex-shrink:0;
+  font-family:var(--sans);
+  letter-spacing:0.02em;
+}
+.badge.critico{background:var(--critico-bg);color:var(--critico)}
+.badge.alerta{background:var(--alerta-bg);color:var(--alerta)}
+.badge.moderado{background:var(--moderado-bg);color:var(--moderado)}
+.badge.recuperacion{background:var(--recupera-bg);color:var(--recupera)}
+
+/* ── map ── */
+.map-area{flex:1;position:relative;display:flex;flex-direction:column}
+.map-controls{
+  position:absolute;top:14px;left:14px;z-index:500;
+  display:flex;gap:8px;align-items:center;
+}
+.map-switch{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:2px;
+  display:flex;gap:0;
+  box-shadow:0 1px 2px rgba(0,0,0,.04);
+}
+.map-btn{
+  padding:5px 12px;
+  border:none;background:none;
+  font-size:11.5px;
+  font-weight:500;
+  font-family:var(--sans);
+  color:var(--muted);
+  cursor:pointer;
+  transition:all .12s;
+  border-radius:2px;
+  letter-spacing:0.01em;
+}
+.map-btn:hover{color:var(--text)}
+.map-btn.active{background:var(--text);color:var(--bg)}
+.map-btn:disabled{opacity:.35;cursor:not-allowed}
+
+.map-hint{
+  font-size:11px;
+  color:var(--muted);
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:5px 10px;
+  font-style:italic;
+  font-family:var(--serif);
+}
+
+.map-legend{
+  position:absolute;bottom:18px;left:14px;z-index:500;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:12px 14px;
+  box-shadow:0 1px 3px rgba(0,0,0,.04);
+  min-width:170px;
+}
+.legend-title{
+  font-family:var(--serif);
+  font-size:11.5px;
+  font-weight:500;
+  font-style:italic;
+  color:var(--muted);
+  margin-bottom:9px;
+}
+.legend-row{
+  display:flex;align-items:center;gap:7px;
+  font-size:11px;color:var(--text-2);
+  margin-bottom:4px;
+  font-variant-numeric:tabular-nums;
+}
+.legend-swatch{width:11px;height:11px;border-radius:2px;flex-shrink:0}
+.legend-grad{height:8px;border-radius:1px;width:100%;margin-bottom:5px}
+.legend-labels{
+  display:flex;justify-content:space-between;
+  font-size:10px;color:var(--hint);
+  font-family:var(--mono);
+}
+.legend-year-tag{
+  display:inline-block;
+  font-family:var(--mono);
+  font-size:10px;
+  color:var(--bg);
+  background:var(--text);
+  padding:1px 5px;
+  border-radius:2px;
+  margin-left:6px;
+  font-weight:500;
+}
+#leaflet-map{flex:1}
+
+/* ── detail panel ── */
+.detail-panel{
+  width:var(--panel-w);
+  background:var(--surface);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow:hidden;flex-shrink:0;
+}
+.dp-head{
+  padding:16px 18px 14px;
+  border-bottom:1px solid var(--border-lo);
+  flex-shrink:0;
+}
+.dp-mun{
+  font-family:var(--serif);
+  font-size:22px;
+  font-weight:500;
+  line-height:1.15;
+  letter-spacing:-0.01em;
+}
+.dp-sub{
+  font-size:11.5px;
+  color:var(--muted);
+  margin-top:3px;
+  font-style:italic;
+  font-family:var(--serif);
+}
+.dp-metrics-row{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:10px;margin-top:14px;
+}
+.dp-metric{
+  border-top:2px solid var(--border);
+  padding:9px 2px 4px;
+}
+.dp-metric.idn{border-top-color:var(--text-2)}
+.dp-metric-val{
+  font-family:var(--serif);
+  font-size:26px;
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
+  line-height:1;
+  letter-spacing:-0.02em;
+}
+.dp-metric-lbl{
+  font-size:10px;
+  color:var(--muted);
+  margin-top:4px;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  font-weight:500;
+}
+.dp-metric-sub{
+  font-size:10.5px;
+  color:var(--muted);
+  margin-top:2px;
+  font-style:italic;
+  font-family:var(--serif);
+}
+
+.dp-body{
+  flex:1;overflow-y:auto;
+  padding:14px 18px 20px;
+  display:flex;flex-direction:column;gap:18px;
+}
+.dp-body::-webkit-scrollbar{width:3px}
+.dp-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+.dp-sec-title{
+  font-family:var(--serif);
+  font-size:13px;
+  font-weight:500;
+  font-style:italic;
+  color:var(--text-2);
+  margin-bottom:10px;
+  padding-bottom:4px;
+  border-bottom:1px solid var(--border-lo);
+}
+
+.stat3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.stat-box-val{
+  font-family:var(--serif);
+  font-size:18px;
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
+  line-height:1;
+}
+.stat-box-val.red{color:var(--critico)}
+.stat-box-val.green{color:var(--recupera)}
+.stat-box-lbl{
+  font-size:10px;
+  color:var(--muted);
+  margin-top:4px;
+  letter-spacing:0.02em;
+}
+
+.stack-bar{
+  display:flex;height:18px;
+  border-radius:1px;overflow:hidden;
+  gap:1px;
+}
+.stack-seg{transition:flex .5s;cursor:default}
+.comp-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:9px}
+.comp-leg-item{
+  display:flex;align-items:center;gap:5px;
+  font-size:10.5px;color:var(--text-2);
+  font-variant-numeric:tabular-nums;
+}
+.cdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+.orig-bar-row{margin-bottom:9px}
+.orig-bar-head{display:flex;justify-content:space-between;margin-bottom:3px}
+.orig-bar-name{
+  font-size:11.5px;
+  display:flex;align-items:center;gap:6px;
+  color:var(--text);
+}
+.orig-bar-val{
+  font-size:10.5px;
+  font-family:var(--mono);
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.orig-track{
+  height:4px;
+  background:var(--border-lo);
+  border-radius:1px;
+  overflow:hidden;
+}
+.orig-fill{height:100%;border-radius:1px;transition:width .5s}
+
+.placeholder-dp{
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  flex:1;gap:12px;color:var(--hint);
+  padding:0 24px;
+}
+.placeholder-dp p{
+  font-size:13px;
+  text-align:center;
+  line-height:1.6;
+  font-family:var(--serif);
+  font-style:italic;
+}
+
+/* ── risk bar ── */
+.risk-bar-wrap{
+  display:flex;height:14px;
+  border-radius:1px;overflow:hidden;
+  gap:1px;margin-top:10px;
+}
+.risk-seg{height:100%;transition:flex .5s}
+.risk-leg{display:flex;gap:14px;margin-top:7px;flex-wrap:wrap}
+.risk-leg-item{
+  display:flex;align-items:center;gap:5px;
+  font-size:10.5px;color:var(--text-2);
+  font-variant-numeric:tabular-nums;
+}
+
+/* ── tooltip ── */
+.map-tooltip{
+  position:fixed;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:9px 12px;
+  pointer-events:none;
+  z-index:1000;
+  box-shadow:0 2px 8px rgba(0,0,0,.08);
+  font-size:12px;
+  min-width:175px;
+}
+.mtt-name{
+  font-family:var(--serif);
+  font-size:13.5px;
+  font-weight:500;
+  margin-bottom:5px;
+}
+.mtt-row{
+  display:flex;justify-content:space-between;
+  gap:14px;color:var(--text-2);
+  margin-bottom:2px;
+  font-size:11.5px;
+}
+.mtt-val{
+  font-family:var(--mono);
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
+}
+
+/* ── leaflet ── */
+.leaflet-container{background:var(--bg)!important;font-family:var(--sans)!important}
+.leaflet-control-attribution{font-size:9.5px!important;font-family:var(--sans)!important}
+.leaflet-control-zoom a{
+  font-family:var(--sans)!important;
+  color:var(--text)!important;
+  background:var(--surface)!important;
+  border-color:var(--border)!important;
+  font-size:14px!important;
+}
+.leaflet-control-zoom{border-radius:var(--r)!important}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+const BADGE_LABEL = {critico:"Crítico",alerta:"Alerta",moderado:"Moderado",recuperacion:"Recuperación"};
+
+const IR_STOPS = [
+  {t:0,   color:"#5a8f6e"},
+  {t:0.2, color:"#9bb160"},
+  {t:0.4, color:"#d4a73a"},
+  {t:0.6, color:"#c47a2c"},
+  {t:0.8, color:"#a83e2a"},
+  {t:1.0, color:"#6f1818"},
+];
+const IDN_STOPS = [
+  {t:-3,color:"#2d5f7f"},{t:-1,color:"#7cabc7"},{t:0,color:"#ece7da"},
+  {t:1,color:"#d49d5a"},{t:2,color:"#b85c2a"},{t:3.5,color:"#6f1818"},
+];
+const IR_CLASS_COLORS = {
+  "Bajo":"#5a8f6e","Moderado":"#d4a73a","Alto":"#c47a2c",
+  "Muy alto":"#a83e2a","Crítico":"#6f1818"
+};
+const COMP_COLORS = {P:"#a83e2a", E:"#c47a2c", V:"#534a78"};
+
+function lerp(a,b,t){
+  const ah=a.replace("#",""),bh=b.replace("#","");
+  const r=Math.round(parseInt(ah.slice(0,2),16)*(1-t)+parseInt(bh.slice(0,2),16)*t);
+  const g=Math.round(parseInt(ah.slice(2,4),16)*(1-t)+parseInt(bh.slice(2,4),16)*t);
+  const bl=Math.round(parseInt(ah.slice(4,6),16)*(1-t)+parseInt(bh.slice(4,6),16)*t);
+  return `#${r.toString(16).padStart(2,"0")}${g.toString(16).padStart(2,"0")}${bl.toString(16).padStart(2,"0")}`;
+}
+function irToColor(ir){
+  const pts=IR_STOPS;
+  if(ir<=0) return pts[0].color;
+  if(ir>=1) return pts[pts.length-1].color;
+  for(let i=0;i<pts.length-1;i++){
+    if(ir>=pts[i].t&&ir<=pts[i+1].t){
+      const t=(ir-pts[i].t)/(pts[i+1].t-pts[i].t);
+      return lerp(pts[i].color,pts[i+1].color,t);
+    }
+  }
+  return "#ccc";
+}
+function idnToColor(idn){
+  const pts=IDN_STOPS;
+  if(idn<=pts[0].t) return pts[0].color;
+  if(idn>=pts[pts.length-1].t) return pts[pts.length-1].color;
+  for(let i=0;i<pts.length-1;i++){
+    if(idn>=pts[i].t&&idn<=pts[i+1].t){
+      const t=(idn-pts[i].t)/(pts[i+1].t-pts[i].t);
+      return lerp(pts[i].color,pts[i+1].color,t);
+    }
+  }
+  return "#ccc";
+}
+
+/* ── TOPBAR ── */
+function Topbar({meta}){
+  return(
+    <div className="topbar">
+      <span className="topbar-brand">BSI · Degradación y Riesgo</span>
+      <span className="topbar-sep"/>
+      {meta&&<span className="topbar-meta">{meta.region} · {meta.periodo} · {meta.fuente}</span>}
+      <div className="topbar-right">{meta&&`Generado: ${meta.generado}`}</div>
+    </div>
+  );
+}
+
+/* ── SIDEBAR ── */
+function Sidebar({municipios,active,onSelect,onHover,hasRisk}){
+  const [q,setQ]=useState("");
+  const cnts={critico:0,alerta:0,moderado:0,recuperacion:0};
+  municipios.forEach(m=>cnts[m.alerta]++);
+  const filtered=q.trim()
+    ?municipios.filter(m=>m.nombre.toLowerCase().includes(q.toLowerCase()))
+    :[...municipios];
+  return(
+    <aside className="sidebar">
+      <div className="sb-head">
+        <div className="sb-section">Resumen estatal</div>
+        <div className="kpi-grid">
+          <div className="kpi"><div className="kpi-val c">{cnts.critico}</div><div className="kpi-lbl">Críticos</div></div>
+          <div className="kpi"><div className="kpi-val a">{cnts.alerta}</div><div className="kpi-lbl">En alerta</div></div>
+          <div className="kpi"><div className="kpi-val m">{cnts.moderado}</div><div className="kpi-lbl">Moderado</div></div>
+          <div className="kpi"><div className="kpi-val r">{cnts.recuperacion}</div><div className="kpi-lbl">Recuperación</div></div>
+        </div>
+        <div className="search-wrap">
+          <span className="search-ico">⌕</span>
+          <input className="search-inp" placeholder="Buscar municipio…"
+            value={q} onChange={e=>setQ(e.target.value)}/>
+        </div>
+      </div>
+      <div className="mun-list">
+        {filtered.map(m=>{
+          const ir=m.riesgo?.IR;
+          const irClr=ir!=null?irToColor(ir):"#ccc";
+          return(
+            <div key={m.nombre}
+              className={`mun-row ${active?.nombre===m.nombre?"active":""}`}
+              onClick={()=>onSelect(m)}
+              onMouseEnter={()=>onHover(m,null)}
+              onMouseLeave={()=>onHover(null,null)}>
+              <span className="mun-name">{m.nombre}</span>
+              <span className={`mun-idn ${m.idn>=0?"pos":"neg"}`}>
+                {m.idn>=0?"+":""}{m.idn.toFixed(2)}
+              </span>
+              {hasRisk&&ir!=null&&(
+                <span className="mun-ir" style={{background:irClr+"22",color:irClr}}>
+                  {ir.toFixed(2)}
+                </span>
+              )}
+              <span className={`badge ${m.alerta}`}>{BADGE_LABEL[m.alerta]}</span>
+            </div>
+          );
+        })}
+      </div>
+    </aside>
+  );
+}
+
+/* ── MAP LEGEND ── */
+function MapLegend({mode,nivelesBsi,meta,hoverYear,hovered}){
+  if(mode==="idn") return(
+    <div className="map-legend">
+      <div className="legend-title">IDN · Balance territorial</div>
+      <div className="legend-grad" style={{background:"linear-gradient(to right,#2d5f7f,#7cabc7,#ece7da,#d49d5a,#b85c2a,#6f1818)"}}/>
+      <div className="legend-labels"><span>Recupera</span><span>Neutral</span><span>Degrada</span></div>
+    </div>
+  );
+  if(mode==="riesgo") return(
+    <div className="map-legend">
+      <div className="legend-title">Índice de Riesgo</div>
+      {["Bajo","Moderado","Alto","Muy alto","Crítico"].map(cls=>(
+        <div key={cls} className="legend-row">
+          <div className="legend-swatch" style={{background:IR_CLASS_COLORS[cls]}}/>
+          <span>{cls}</span>
+        </div>
+      ))}
+    </div>
+  );
+  // BSI mode (year toggles on hover)
+  const yr = hoverYear;
+  return(
+    <div className="map-legend">
+      <div className="legend-title">
+        Cobertura BSI
+        <span className="legend-year-tag">{yr}</span>
+      </div>
+      {nivelesBsi&&Object.entries(nivelesBsi).map(([k,v])=>(
+        <div key={k} className="legend-row">
+          <div className="legend-swatch" style={{background:v.color}}/>
+          <span>{v.nombre}</span>
+        </div>
+      ))}
+      {hovered && (
+        <div style={{marginTop:8,paddingTop:8,borderTop:"1px solid var(--border-lo)",
+                     fontSize:10.5,color:"var(--muted)",fontStyle:"italic",fontFamily:"var(--serif)"}}>
+          Mostrando {hovered.nombre} en {yr}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── COMP BAR ── */
+function CompBar({label,comp,nivelesBsi,delta}){
+  if(!comp) return null;
+  const entries=Object.entries(comp).filter(([,v])=>v>0).sort(([a],[b])=>parseInt(b)-parseInt(a));
+  if(!entries.length) return null;
+  return(
+    <div>
+      <div className="dp-sec-title">{label}</div>
+      <div className="stack-bar">
+        {entries.map(([cod,pct])=>{
+          const info=nivelesBsi?.[cod]??{color:"#ccc"};
+          return <div key={cod} className="stack-seg"
+            title={`${info.nombre??cod}: ${pct.toFixed(1)}%`}
+            style={{flex:pct,background:info.color}}/>;
+        })}
+      </div>
+      <div className="comp-leg">
+        {entries.map(([cod,pct])=>{
+          const info=nivelesBsi?.[cod]??{nombre:cod,color:"#ccc"};
+          const d=delta?(delta[cod]??0):null;
+          const dClr=d===null?"":(d>0?"var(--critico)":d<0?"var(--recupera)":"");
+          const dStr=d!==null&&d!==0?` (${d>0?"+":""}${d.toFixed(1)})`:"";
+          return(
+            <span key={cod} className="comp-leg-item">
+              <span className="cdot" style={{background:info.color}}/>
+              {info.nombre} <strong style={{marginLeft:2,fontWeight:500}}>{pct.toFixed(1)}%</strong>
+              {dStr&&<span style={{color:dClr,fontSize:10,marginLeft:2}}>{dStr}</span>}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ── RISK PANEL ── */
+function RiskPanel({riesgo}){
+  if(!riesgo) return(
+    <div style={{fontSize:11.5,color:"var(--muted)",fontStyle:"italic",fontFamily:"var(--serif)"}}>
+      Índice de Riesgo no disponible — ejecuta <code style={{fontFamily:"var(--mono)",fontStyle:"normal",fontSize:11}}>indice_riesgo_erosion.py</code>
+    </div>
+  );
+  const {IR,P,E,V,clasificacion}=riesgo;
+  const irClr=irToColor(IR);
+  const total=P+E+V||1;
+  const pP=(P/total)*100, pE=(E/total)*100, pV=(V/total)*100;
+  return(
+    <div>
+      <div className="dp-sec-title">Índice de Riesgo · IPCC · UNDRR</div>
+      <div style={{display:"flex",alignItems:"baseline",gap:12,marginBottom:10}}>
+        <span style={{fontSize:30,fontWeight:500,fontFamily:"var(--serif)",color:irClr,lineHeight:1,letterSpacing:"-0.02em"}}>
+          {IR.toFixed(3)}
+        </span>
+        <span style={{fontSize:11,color:"var(--muted)",lineHeight:1.4,fontStyle:"italic",fontFamily:"var(--serif)"}}>
+          IR normalizado
+        </span>
+        <span style={{marginLeft:"auto",background:irClr+"22",color:irClr,
+          fontSize:10,fontWeight:500,padding:"2px 7px",borderRadius:2,
+          letterSpacing:".02em"}}>
+          {clasificacion}
+        </span>
+      </div>
+      <div className="risk-bar-wrap">
+        <div className="risk-seg" style={{flex:pP,background:COMP_COLORS.P}}/>
+        <div className="risk-seg" style={{flex:pE,background:COMP_COLORS.E}}/>
+        <div className="risk-seg" style={{flex:pV,background:COMP_COLORS.V}}/>
+      </div>
+      <div className="risk-leg">
+        {[["P","Peligro",P],["E","Exposición",E],["V","Vulnerabilidad",V]].map(([k,lbl,val])=>(
+          <span key={k} className="risk-leg-item">
+            <span className="cdot" style={{background:COMP_COLORS[k]}}/>
+            {lbl} <strong style={{marginLeft:2,fontFamily:"var(--mono)",fontWeight:500}}>{val.toFixed(3)}</strong>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── LEAFLET MAP ── */
+function LeafletMap({geojson,municipios,mode,nivelesBsi,meta,hoveredName,onHover,onSelect}){
+  const mapRef        = useRef(null);
+  const layerRef      = useRef(null);
+  const imgOverlayRef = useRef(null);
+  const munMap        = useRef({});
+  const modeRef       = useRef(mode);
+  const hoverNameRef  = useRef(hoveredName);
+
+  useEffect(()=>{ modeRef.current = mode; },[mode]);
+  useEffect(()=>{ hoverNameRef.current = hoveredName; },[hoveredName]);
+
+  useEffect(()=>{
+    const m={};municipios.forEach(x=>{m[x.nombre]=x;});munMap.current=m;
+  },[municipios]);
+
+  useEffect(()=>{
+    if(mapRef.current) return;
+    mapRef.current=L.map("leaflet-map",{
+      center:[25.6,-99.9],zoom:8,
+      zoomControl:true,
+      attributionControl:true,
+    });
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png",
+      {attribution:"© OpenStreetMap © CARTO",maxZoom:18}).addTo(mapRef.current);
+  },[]);
+
+  // Helper: style for a feature given current mode (uses ref so handlers see latest)
+  const styleFor = useCallback((feature)=>{
+    const m = modeRef.current;
+    const name=feature.properties.NOMGEO||feature.properties.nomgeo
+      ||feature.properties.NOM_MUN||Object.values(feature.properties)[0];
+    const mun=munMap.current[name];
+    if(m==="idn"){
+      if(!mun) return{fillColor:"#e8e8e6",color:"#fff",weight:1,fillOpacity:.7};
+      return{fillColor:idnToColor(mun.idn),color:"#fff",weight:1,fillOpacity:.85};
+    }
+    if(m==="riesgo"){
+      if(!mun?.riesgo) return{fillColor:"#e8e8e6",color:"#fff",weight:1,fillOpacity:.6};
+      return{fillColor:irToColor(mun.riesgo.IR),color:"#fff",weight:1,fillOpacity:.88};
+    }
+    // BSI mode: transparent fills (PNG paints), white outlines
+    return{fillColor:"transparent",color:"rgba(255,255,255,0.75)",weight:1.2,fillOpacity:0};
+  },[]);
+
+  useEffect(()=>{
+    if(!mapRef.current||!geojson) return;
+    if(layerRef.current) mapRef.current.removeLayer(layerRef.current);
+    layerRef.current=L.geoJSON(geojson,{
+      style:styleFor,
+      onEachFeature:(feature,layer)=>{
+        const name=feature.properties.NOMGEO||feature.properties.nomgeo
+          ||feature.properties.NOM_MUN||Object.values(feature.properties)[0];
+        layer.on({
+          mouseover(e){
+            const m = modeRef.current;
+            e.target.setStyle({
+              weight:2,color:"#1b1e23",
+              fillOpacity:m==="bsi"?0.10:.95,
+              fillColor:m==="bsi"?"#1b1e23":undefined,
+            });
+            e.target.bringToFront();
+            onHover(munMap.current[name]||{nombre:name},e.originalEvent);
+          },
+          mouseout(e){
+            layerRef.current.resetStyle(e.target);
+            onHover(null,null);
+          },
+          click(){const mu=munMap.current[name];if(mu) onSelect(mu);}
+        });
+      }
+    }).addTo(mapRef.current);
+  },[geojson,mode,municipios]);
+
+  // BSI overlay: load 2017 by default, switch to 2025 PNG when a municipio is hovered
+  useEffect(()=>{
+    if(!mapRef.current) return;
+    if(imgOverlayRef.current){
+      mapRef.current.removeLayer(imgOverlayRef.current);
+      imgOverlayRef.current=null;
+    }
+    if(mode!=="bsi") return;
+
+    // Year: 2025 when hovering a municipio, else 2017
+    const ini = meta?.anio_inicio ?? 2017;
+    const fin = meta?.anio_fin    ?? 2025;
+    const yr  = hoveredName ? fin : ini;
+    const png = `bsi_overlay_${yr}.png`;
+    const pgw = `bsi_overlay_${yr}.pgw`;
+
+    fetch(pgw).then(r=>{if(!r.ok) throw new Error("no pgw");return r.text();})
+      .then(txt=>{
+        const lines=txt.trim().split(/\r?\n/).map(Number);
+        const [xScale,,,yScale,xMin,yMax]=lines;
+        const img=new Image();
+        img.onload=()=>{
+          if (modeRef.current !== "bsi") return; // mode changed before load finished
+          const xMax=xMin+xScale*img.width, yMin=yMax+yScale*img.height;
+          imgOverlayRef.current=L.imageOverlay(png,[[yMin,xMin],[yMax,xMax]],
+            {opacity:.85,interactive:false}).addTo(mapRef.current);
+        };
+        img.src=png;
+      }).catch(()=>console.info(`[INFO] ${pgw} no encontrado`));
+  },[mode,hoveredName,meta]);
+
+  return <div id="leaflet-map" style={{flex:1}}/>;
+}
+
+/* ── MAP TOOLTIP ── */
+function MapTooltip({mun,pos}){
+  if(!mun||!pos) return null;
+  const ir=mun.riesgo?.IR;
+  return(
+    <div className="map-tooltip" style={{left:pos.x+14,top:pos.y-36,opacity:1}}>
+      <div className="mtt-name">{mun.nombre}</div>
+      {mun.idn!=null&&(
+        <div className="mtt-row">
+          <span>IDN</span>
+          <span className="mtt-val" style={{color:mun.idn>=0?"var(--critico)":"var(--recupera)"}}>
+            {mun.idn>=0?"+":""}{mun.idn.toFixed(3)}
+          </span>
+        </div>
+      )}
+      {ir!=null&&(
+        <div className="mtt-row">
+          <span>Riesgo</span>
+          <span className="mtt-val" style={{color:irToColor(ir)}}>
+            {ir.toFixed(3)}
+          </span>
+        </div>
+      )}
+      {mun.alerta&&(
+        <div className="mtt-row">
+          <span>Estado</span>
+          <span className={`badge ${mun.alerta}`}>{BADGE_LABEL[mun.alerta]}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── DETAIL PANEL ── */
+function DetailPanel({mun,nivelesBsi,meta}){
+  if(!mun) return(
+    <div className="detail-panel">
+      <div className="placeholder-dp">
+        <svg width="44" height="44" viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="24" r="18" stroke="currentColor" strokeWidth="1" fill="none"/>
+          <circle cx="24" cy="24" r="2" fill="currentColor"/>
+        </svg>
+        <p>Selecciona un municipio<br/>desde el mapa o la lista</p>
+      </div>
+    </div>
+  );
+
+  const idnClr=mun.idn>=(meta?.umbrales?.critico??2)?"var(--critico)"
+    :mun.idn>=(meta?.umbrales?.alerta??1)?"var(--alerta)"
+    :mun.idn>=(meta?.umbrales?.moderado??0)?"var(--text)"
+    :"var(--recupera)";
+  const destNombre=nivelesBsi?.[String(meta?.destino??4)]?.nombre??"Suelo desnudo";
+  const maxHa=mun.origen_sd?.length?Math.max(...mun.origen_sd.map(o=>o.ha)):1;
+
+  return(
+    <div className="detail-panel">
+      <div className="dp-head">
+        <div className="dp-mun">{mun.nombre}</div>
+        <div className="dp-sub">{meta?.region} · {meta?.periodo}</div>
+        <div className="dp-metrics-row">
+          <div className="dp-metric idn">
+            <div className="dp-metric-val" style={{color:idnClr}}>
+              {mun.idn>=0?"+":""}{mun.idn?.toFixed(3)}
+            </div>
+            <div className="dp-metric-lbl">IDN</div>
+            <div className="dp-metric-sub">{BADGE_LABEL[mun.alerta]}</div>
+          </div>
+          <div className="dp-metric" style={{borderTopColor:mun.riesgo?irToColor(mun.riesgo.IR):"var(--border)"}}>
+            {mun.riesgo?(
+              <>
+                <div className="dp-metric-val" style={{color:irToColor(mun.riesgo.IR)}}>
+                  {mun.riesgo.IR.toFixed(3)}
+                </div>
+                <div className="dp-metric-lbl">IR · Riesgo</div>
+                <div className="dp-metric-sub">{mun.riesgo.clasificacion}</div>
+              </>
+            ):(
+              <>
+                <div className="dp-metric-val" style={{color:"var(--hint)"}}>–</div>
+                <div className="dp-metric-lbl">IR · Riesgo</div>
+                <div className="dp-metric-sub">Sin datos</div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="dp-body">
+        <div>
+          <div className="dp-sec-title">Superficie en transición</div>
+          <div className="stat3">
+            <div>
+              <div className="stat-box-val">{(mun.ha_total||0).toLocaleString("es-MX",{maximumFractionDigits:0})}</div>
+              <div className="stat-box-lbl">ha total</div>
+            </div>
+            <div>
+              <div className="stat-box-val red">{(mun.ha_degrada||0).toLocaleString("es-MX",{maximumFractionDigits:0})}</div>
+              <div className="stat-box-lbl">ha degrada</div>
+            </div>
+            <div>
+              <div className="stat-box-val green">{(mun.ha_recupera||0).toLocaleString("es-MX",{maximumFractionDigits:0})}</div>
+              <div className="stat-box-lbl">ha recupera</div>
+            </div>
+          </div>
+        </div>
+
+        <RiskPanel riesgo={mun.riesgo}/>
+
+        <CompBar label={`Cobertura ${meta?.anio_inicio??2017}`}
+          comp={mun.comp_2017} nivelesBsi={nivelesBsi}/>
+        <CompBar label={`Cobertura ${meta?.anio_fin??2025}`}
+          comp={mun.comp_2025} nivelesBsi={nivelesBsi} delta={mun.comp_delta}/>
+
+        <div>
+          <div className="dp-sec-title">Origen → {destNombre}</div>
+          {(!mun.origen_sd||mun.origen_sd.length===0)&&(
+            <p style={{fontSize:11.5,color:"var(--hint)",fontStyle:"italic",fontFamily:"var(--serif)"}}>
+              Sin transiciones registradas.
+            </p>
+          )}
+          {mun.origen_sd?.map(o=>(
+            <div key={o.nivel} className="orig-bar-row">
+              <div className="orig-bar-head">
+                <span className="orig-bar-name">
+                  <span className="cdot" style={{background:o.color}}/>
+                  {o.nombre}
+                </span>
+                <span className="orig-bar-val">
+                  {o.ha.toLocaleString("es-MX",{maximumFractionDigits:1})} · {o.pct.toFixed(1)}%
+                </span>
+              </div>
+              <div className="orig-track">
+                <div className="orig-fill" style={{width:`${(o.ha/maxHa*100).toFixed(1)}%`,background:o.color}}/>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── APP ── */
+function App(){
+  const [data,     setData]    = useState(null);
+  const [geojson,  setGeojson] = useState(null);
+  const [error,    setError]   = useState(null);
+  const [active,   setActive]  = useState(null);
+  const [hovered,  setHovered] = useState(null);
+  const [hoverPos, setHoverPos]= useState(null);
+  const [mapMode,  setMapMode] = useState("idn");
+
+  useEffect(()=>{
+    fetch("bsi_dashboard_data.json")
+      .then(r=>{if(!r.ok) throw new Error(`HTTP ${r.status}`);return r.json();})
+      .then(d=>setData(d))
+      .catch(e=>setError(e.message));
+  },[]);
+
+  useEffect(()=>{
+    fetch("municipios_nl.geojson")
+      .then(r=>{if(!r.ok) throw new Error();return r.json();})
+      .then(g=>setGeojson(g))
+      .catch(()=>console.warn("GeoJSON no cargado"));
+  },[]);
+
+  const handleHover=useCallback((mun,e)=>{
+    setHovered(mun);
+    if(e) setHoverPos({x:e.clientX,y:e.clientY});else setHoverPos(null);
+  },[]);
+  const handleSelect=useCallback(m=>setActive(m),[]);
+
+  if(error) return(
+    <div style={{padding:24,fontFamily:"var(--sans)"}}>
+      <div style={{background:"var(--critico-bg)",color:"var(--critico)",borderRadius:3,
+        padding:"16px 20px",lineHeight:1.7}}>
+        <strong style={{fontWeight:500}}>Error al cargar bsi_dashboard_data.json</strong><br/>{error}<br/><br/>
+        Usa Live Server o <code>python -m http.server 8080</code> para servir los archivos.
+      </div>
+    </div>
+  );
+  if(!data) return(
+    <div style={{display:"flex",alignItems:"center",justifyContent:"center",
+      height:"100vh",color:"var(--hint)",fontFamily:"var(--serif)",fontSize:14,fontStyle:"italic"}}>
+      Cargando datos…
+    </div>
+  );
+
+  const hasRisk=data.municipios.some(m=>m.riesgo!=null);
+  const ini=data.meta.anio_inicio??2017, fin=data.meta.anio_fin??2025;
+  const displayMun=hovered||active;
+
+  // BSI year shown: 2025 if hovering, 2017 by default
+  const bsiYear = (mapMode==="bsi" && hovered) ? fin : ini;
+
+  return(
+    <>
+      <Topbar meta={data.meta}/>
+      <div className="body-row">
+        <Sidebar municipios={data.municipios} active={active}
+          onSelect={handleSelect} onHover={handleHover} hasRisk={hasRisk}/>
+        <div className="map-area">
+          <div className="map-controls">
+            <div className="map-switch">
+              <button className={`map-btn ${mapMode==="idn"?"active":""}`}
+                onClick={()=>setMapMode("idn")}>IDN</button>
+              <button className={`map-btn ${mapMode==="riesgo"?"active":""}`}
+                onClick={()=>setMapMode("riesgo")}
+                disabled={!hasRisk}>
+                Riesgo
+              </button>
+              <button className={`map-btn ${mapMode==="bsi"?"active":""}`}
+                onClick={()=>setMapMode("bsi")}>BSI</button>
+            </div>
+            {mapMode==="bsi" && (
+              <span className="map-hint">
+                {hovered ? `Mostrando ${fin}` : `Hover para ver ${fin}`}
+              </span>
+            )}
+            {!hasRisk && mapMode!=="bsi" && (
+              <span className="map-hint">
+                Riesgo: corre indice_riesgo_erosion.py
+              </span>
+            )}
+          </div>
+          {geojson
+            ?<LeafletMap geojson={geojson} municipios={data.municipios}
+                mode={mapMode} nivelesBsi={data.niveles_bsi} meta={data.meta}
+                hoveredName={hovered?.nombre||null}
+                onHover={handleHover} onSelect={handleSelect}/>
+            :<div style={{flex:1,display:"flex",alignItems:"center",
+                justifyContent:"center",color:"var(--hint)",fontSize:13,fontStyle:"italic",fontFamily:"var(--serif)"}}>
+              Coloca <strong style={{margin:"0 4px",fontWeight:500}}>municipios_nl.geojson</strong>
+              en la misma carpeta para ver el mapa.
+            </div>
+          }
+          <MapLegend mode={mapMode} nivelesBsi={data.niveles_bsi} meta={data.meta}
+            hoverYear={bsiYear} hovered={mapMode==="bsi"?hovered:null}/>
+        </div>
+        <DetailPanel mun={displayMun} nivelesBsi={data.niveles_bsi} meta={data}/>
+      </div>
+      <MapTooltip mun={hovered} pos={hoverPos}/>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
