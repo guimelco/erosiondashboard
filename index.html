@@ -755,7 +755,7 @@ function LeafletMap({geojson,municipios,mode,nivelesBsi,meta,hoveredName,onHover
     if(mapRef.current) return;
     mapRef.current=L.map("leaflet-map",{
       center:[25.6,-99.9],zoom:8,
-      zoomControl:true,
+      zoomControl:false,
       attributionControl:true,
     });
     L.tileLayer("https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png",
